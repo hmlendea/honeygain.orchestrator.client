@@ -1,0 +1,28 @@
+# Quick start
+
+## Install
+
+```bash
+dotnet add package HoneyGain.Orchestrator.Client
+```
+
+## Configure
+
+Create `OrchestratorSettings` from protected host configuration. The URL must be absolute and use HTTPS; the device name and API key are required.
+
+```csharp
+OrchestratorSettings settings = new()
+{
+    ApiKey = apiKey,
+    DeviceName = "honey-gain-box",
+    Url = "https://orchestrator.example.com"
+};
+```
+
+## Retrieve an account
+
+Construct `OrchestratorClient` with the host's `HttpClient`, then call `GetAccountAsync` with a cancellation token. The returned `AccountCredentials` belong to the consuming host and must not be logged or persisted by default.
+
+## Persist settings
+
+Use `JsonSettingsStore` with a private host directory when settings persistence is required. The store writes `orchestrator-settings.json` with camelCase property names and atomically replaces the previous file.

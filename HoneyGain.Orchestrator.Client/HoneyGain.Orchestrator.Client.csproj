@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>HoneyGain.Orchestrator.Client</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>true</IsPackable>
+    <Nullable>enable</Nullable>
+    <PackageId>HoneyGain.Orchestrator.Client</PackageId>
+    <Title>HoneyGain Gatherers Orchestrator Client</Title>
+    <Description>Strongly-typed client, settings, and logging models for communicating with the HoneyGain gatherers orchestrator service.</Description>
+    <PackageTags>honeygain;orchestrator;client;gatherer;api</PackageTags>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/hmlendea/honeygain.orchestrator.client</RepositoryUrl>
+    <Authors>Horațiu Mlendea</Authors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NuciAPI.Client" Version="1.2.4" />
+    <PackageReference Include="NuciLog.Core" Version="3.1.2" />
+  </ItemGroup>
+
+</Project>
