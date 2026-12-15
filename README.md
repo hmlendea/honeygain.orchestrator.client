@@ -50,6 +50,7 @@ HoneyGain Orchestrator Client is a .NET library for retrieving HoneyGain account
 
 - Validate HTTPS orchestrator settings and device credentials.
 - Retrieve account credentials through the typed HoneyGain orchestrator API.
+- Retrieve the collecting settings assigned to a device from the orchestrator.
 - Persist and reload settings through a camelCase JSON store with safe defaults.
 - Expose reusable account, configuration, and logging contracts to consuming clients.
 

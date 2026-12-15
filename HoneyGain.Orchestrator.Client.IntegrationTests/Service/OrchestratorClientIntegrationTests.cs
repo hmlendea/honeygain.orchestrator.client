@@ -95,6 +95,93 @@ namespace HoneyGain.Orchestrator.Client.IntegrationTests.Service
                 Throws.TypeOf<InvalidOperationException>());
         }
 
+        [Test]
+        public async Task GivenValidDeviceSettings_WhenRequestingThem_ThenSettingsAndRouteAreReturned()
+        {
+            handler.Body = CreateSuccessfulDeviceSettingsResponse();
+
+            DeviceSettings deviceSettings = await client.GetDeviceSettingsAsync(settings, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(deviceSettings.RetryIntervalMinutes, Is.EqualTo(15));
+                Assert.That(deviceSettings.CollectingNetwork, Is.EqualTo(CollectingNetwork.Wifi));
+                Assert.That(deviceSettings.BatteryLevelLimit, Is.EqualTo(80));
+                Assert.That(deviceSettings.IsCollectingOnMobileDataWhileRoamingAllowed, Is.True);
+                Assert.That(deviceSettings.WifiSsidBlacklist, Is.EqualTo(new[] { "blocked-ssid" }));
+                Assert.That(handler.Request!.Method, Is.EqualTo(HttpMethod.Get));
+                Assert.That(handler.Request.RequestUri!.PathAndQuery, Does.Contain("/Devices/honey-gain-box/settings"));
+                Assert.That(handler.Request.Headers.Authorization!.ToString(), Is.EqualTo("Bearer dummy-api-key"));
+                Assert.That(handler.Request.Headers.GetValues("X-Client-ID").Single(), Is.EqualTo("HoneyGainOrchestratorClient"));
+            });
+        }
+
+        [Test]
+        public async Task GivenAnUnknownCollectingNetwork_WhenRequestingDeviceSettings_ThenTheDefaultNetworkIsReturned()
+        {
+            handler.Body = CreateSuccessfulDeviceSettingsResponse("UnknownNetwork");
+
+            DeviceSettings deviceSettings = await client.GetDeviceSettingsAsync(settings, CancellationToken.None);
+
+            Assert.That(deviceSettings.CollectingNetwork, Is.EqualTo(DeviceSettings.DefaultCollectingNetwork));
+        }
+
+        [TestCase("UnknownNetwork", 15, 80)]
+        public async Task GivenDeviceSettings_WhenRequestingThem_ThenTheNetworkIsParsedCaseInsensitively(
+            string collectingNetwork,
+            int retryIntervalMinutes,
+            int batteryLevelLimit)
+        {
+            handler.Body = string.Concat(
+                "{ \"success\": true, \"retryIntervalMinutes\": ", retryIntervalMinutes,
+                ", \"collectingNetwork\": \"wifi\", \"batteryLevelLimit\": ", batteryLevelLimit,
+                ", \"allowCollectingOnMobileDataWhileRoaming\": false, \"wifiSsidBlacklist\": [] }");
+
+            DeviceSettings deviceSettings = await client.GetDeviceSettingsAsync(settings, CancellationToken.None);
+
+            Assert.That(deviceSettings.CollectingNetwork, Is.EqualTo(CollectingNetwork.Wifi));
+        }
+
+        [Test]
+        public void GivenAnUnsuccessfulDeviceSettingsResponse_WhenRequestingThem_ThenAnInvalidOperationExceptionIsThrown()
+        {
+            handler.Body = "{ \"success\": false }";
+
+            Assert.That(
+                async () => await client.GetDeviceSettingsAsync(settings, CancellationToken.None),
+                Throws.TypeOf<InvalidOperationException>());
+        }
+
+        [Test]
+        public void GivenAMalformedDeviceSettingsResponse_WhenRequestingThem_ThenAnInvalidOperationExceptionIsThrown()
+        {
+            handler.Body = "{ not json";
+
+            Assert.That(
+                async () => await client.GetDeviceSettingsAsync(settings, CancellationToken.None),
+                Throws.TypeOf<InvalidOperationException>());
+        }
+
+        [Test]
+        public void GivenInvalidDeviceSettings_WhenRequestingThem_ThenAnInvalidOperationExceptionIsThrown()
+        {
+            handler.Body = CreateSuccessfulDeviceSettingsResponse(retryIntervalMinutes: 0);
+
+            Assert.That(
+                async () => await client.GetDeviceSettingsAsync(settings, CancellationToken.None),
+                Throws.TypeOf<InvalidOperationException>());
+        }
+
+        private static string CreateSuccessfulDeviceSettingsResponse(
+            string collectingNetwork = "Wifi",
+            int retryIntervalMinutes = 15,
+            int batteryLevelLimit = 80)
+            => string.Concat(
+                "{ \"success\": true, \"retryIntervalMinutes\": ", retryIntervalMinutes,
+                ", \"collectingNetwork\": \"", collectingNetwork,
+                "\", \"batteryLevelLimit\": ", batteryLevelLimit,
+                ", \"allowCollectingOnMobileDataWhileRoaming\": true, \"wifiSsidBlacklist\": [\"blocked-ssid\"] }");
+
         private static string CreateSuccessfulResponse(string email, string password)
             => string.Concat(
                 "{ \"success\": true, \"email\": \"", email,
