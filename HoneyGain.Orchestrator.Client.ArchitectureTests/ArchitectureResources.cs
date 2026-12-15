@@ -22,6 +22,11 @@ namespace HoneyGain.Orchestrator.Client.ArchitectureTests
         public static string UnitTestSourcePrefix => "UnitTestSources/";
 
         /// <summary>
+        /// Gets the prefix of embedded integration-test sources.
+        /// </summary>
+        public static string IntegrationTestSourcePrefix => "IntegrationTestSources/";
+
+        /// <summary>
         /// Gets the prefix of embedded project files.
         /// </summary>
         public static string ProjectFilePrefix => "ProjectFiles/";

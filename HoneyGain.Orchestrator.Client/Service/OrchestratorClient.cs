@@ -21,6 +21,9 @@ namespace HoneyGain.Orchestrator.Client.Service
     public sealed class OrchestratorClient : IOrchestratorClient
     {
         private const string ClientIdentifier = "HoneyGainOrchestratorClient";
+        private const string DeviceRoutePrefix = "/Devices/";
+        private const string InvalidAccountMessage = "The orchestrator did not return a valid HoneyGain account.";
+        private const string InvalidCollectingSettingsMessage = "The orchestrator did not return valid collecting settings.";
 
         private readonly HttpClient httpClient;
         private readonly ILogger? logger;
@@ -74,24 +77,28 @@ namespace HoneyGain.Orchestrator.Client.Service
                             BearerToken = settings.ApiKey,
                             ClientId = ClientIdentifier
                         },
-                        string.Concat("/Devices/", Uri.EscapeDataString(settings.DeviceName)))
+                        string.Concat(DeviceRoutePrefix, Uri.EscapeDataString(settings.DeviceName)))
                     .ConfigureAwait(false);
             }
             catch (JsonException exception)
             {
                 throw new InvalidOperationException(
-                    "The orchestrator did not return a valid HoneyGain account.",
+                    InvalidAccountMessage,
                     exception);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (response is not GetAccountResponse account ||
-                !account.IsSuccessful ||
+            if (response is not GetAccountResponse account)
+            {
+                throw new InvalidOperationException(InvalidAccountMessage);
+            }
+
+            if (!account.IsSuccessful ||
                 string.IsNullOrWhiteSpace(account.Email) ||
                 string.IsNullOrWhiteSpace(account.Password))
             {
-                throw new InvalidOperationException("The orchestrator did not return a valid HoneyGain account.");
+                throw new InvalidOperationException(InvalidAccountMessage);
             }
 
             logger?.Info(
@@ -122,16 +129,16 @@ namespace HoneyGain.Orchestrator.Client.Service
             GetDeviceSettingsResponse? response = await SendRequestAsync<GetDeviceSettingsRequest, GetDeviceSettingsResponse>(
                 settings,
                 HttpMethod.Get,
-                string.Concat("/Devices/", Uri.EscapeDataString(settings.DeviceName), "/settings"),
+                string.Concat(DeviceRoutePrefix, Uri.EscapeDataString(settings.DeviceName), "/settings"),
                 new GetDeviceSettingsRequest { Name = settings.DeviceName },
-                "The orchestrator did not return valid collecting settings.",
+                InvalidCollectingSettingsMessage,
                 cancellationToken)
                 .ConfigureAwait(false);
 
             if (response is null ||
                 !response.IsSuccessful)
             {
-                throw new InvalidOperationException("The orchestrator did not return valid collecting settings.");
+                throw new InvalidOperationException(InvalidCollectingSettingsMessage);
             }
 
             DeviceSettings deviceSettings = new()
@@ -150,7 +157,7 @@ namespace HoneyGain.Orchestrator.Client.Service
             catch (ArgumentException exception)
             {
                 throw new InvalidOperationException(
-                    "The orchestrator did not return valid collecting settings.",
+                    InvalidCollectingSettingsMessage,
                     exception);
             }
 
@@ -184,7 +191,7 @@ namespace HoneyGain.Orchestrator.Client.Service
             SetDeviceSettingsResponse? response = await SendRequestAsync<SetDeviceSettingsRequest, SetDeviceSettingsResponse>(
                 settings,
                 HttpMethod.Put,
-                string.Concat("/Devices/", Uri.EscapeDataString(settings.DeviceName), "/settings"),
+                string.Concat(DeviceRoutePrefix, Uri.EscapeDataString(settings.DeviceName), "/settings"),
                 deviceSettings.ToWireRequest(),
                 "The orchestrator did not assign the collecting settings.",
                 cancellationToken)
