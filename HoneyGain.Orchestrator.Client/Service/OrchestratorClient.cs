@@ -6,8 +6,10 @@ using System.Threading.Tasks;
 
 using HoneyGain.Orchestrator.Client.Configuration;
 using HoneyGain.Orchestrator.Client.Logging;
+using HoneyGain.Orchestrator.Client.Service.Mapping;
 
 using NuciAPI.Client;
+using NuciAPI.Requests;
 using NuciAPI.Responses;
 using NuciLog.Core;
 
@@ -100,6 +102,152 @@ namespace HoneyGain.Orchestrator.Client.Service
                 new LogInfo(OrchestratorLogInfoKey.EmailAddress, account.Email));
 
             return new AccountCredentials(account.Email, account.Password);
+        }
+
+        /// <inheritdoc/>
+        public async Task<DeviceSettings> GetDeviceSettingsAsync(
+            OrchestratorSettings settings,
+            CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            settings.Validate();
+            cancellationToken.ThrowIfCancellationRequested();
+
+            logger?.Info(
+                OrchestratorOperation.DeviceSettingsRetrieval,
+                OperationStatus.Started,
+                "Requesting the collecting settings from the orchestrator.",
+                new LogInfo(OrchestratorLogInfoKey.DeviceName, settings.DeviceName));
+
+            GetDeviceSettingsResponse? response = await SendRequestAsync<GetDeviceSettingsRequest, GetDeviceSettingsResponse>(
+                settings,
+                HttpMethod.Get,
+                string.Concat("/Devices/", Uri.EscapeDataString(settings.DeviceName), "/settings"),
+                new GetDeviceSettingsRequest { Name = settings.DeviceName },
+                "The orchestrator did not return valid collecting settings.",
+                cancellationToken)
+                .ConfigureAwait(false);
+
+            if (response is null ||
+                !response.IsSuccessful)
+            {
+                throw new InvalidOperationException("The orchestrator did not return valid collecting settings.");
+            }
+
+            DeviceSettings deviceSettings = new()
+            {
+                RetryIntervalMinutes = response.RetryIntervalMinutes,
+                CollectingNetwork = ParseCollectingNetwork(response.CollectingNetwork),
+                BatteryLevelLimit = response.BatteryLevelLimit,
+                IsCollectingOnMobileDataWhileRoamingAllowed = response.IsCollectingOnMobileDataWhileRoamingAllowed,
+                WifiSsidBlacklist = response.WifiSsidBlacklist
+            };
+
+            try
+            {
+                deviceSettings.Validate();
+            }
+            catch (ArgumentException exception)
+            {
+                throw new InvalidOperationException(
+                    "The orchestrator did not return valid collecting settings.",
+                    exception);
+            }
+
+            logger?.Info(
+                OrchestratorOperation.DeviceSettingsRetrieval,
+                OperationStatus.Success,
+                "Retrieved the collecting settings from the orchestrator.",
+                new LogInfo(OrchestratorLogInfoKey.DeviceName, settings.DeviceName));
+
+            return deviceSettings;
+        }
+
+        /// <inheritdoc/>
+        public async Task SetDeviceSettingsAsync(
+            OrchestratorSettings settings,
+            DeviceSettingsRequest deviceSettings,
+            CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+            ArgumentNullException.ThrowIfNull(deviceSettings);
+            settings.Validate();
+            deviceSettings.Validate();
+            cancellationToken.ThrowIfCancellationRequested();
+
+            logger?.Info(
+                OrchestratorOperation.DeviceSettingsAssignment,
+                OperationStatus.Started,
+                "Assigning the collecting settings on the orchestrator.",
+                new LogInfo(OrchestratorLogInfoKey.DeviceName, settings.DeviceName));
+
+            SetDeviceSettingsResponse? response = await SendRequestAsync<SetDeviceSettingsRequest, SetDeviceSettingsResponse>(
+                settings,
+                HttpMethod.Put,
+                string.Concat("/Devices/", Uri.EscapeDataString(settings.DeviceName), "/settings"),
+                deviceSettings.ToWireRequest(),
+                "The orchestrator did not assign the collecting settings.",
+                cancellationToken)
+                .ConfigureAwait(false);
+
+            if (response is null ||
+                !response.IsSuccessful)
+            {
+                throw new InvalidOperationException("The orchestrator did not assign the collecting settings.");
+            }
+
+            logger?.Info(
+                OrchestratorOperation.DeviceSettingsAssignment,
+                OperationStatus.Success,
+                "Assigned the collecting settings on the orchestrator.",
+                new LogInfo(OrchestratorLogInfoKey.DeviceName, settings.DeviceName));
+        }
+
+        private async Task<TResponse?> SendRequestAsync<TRequest, TResponse>(
+            OrchestratorSettings settings,
+            HttpMethod method,
+            string route,
+            TRequest request,
+            string invalidResponseMessage,
+            CancellationToken cancellationToken)
+            where TRequest : NuciApiRequest
+            where TResponse : NuciApiResponse
+        {
+            INuciApiClient apiClient = new NuciApiClient(settings.Url, httpClient);
+
+            try
+            {
+                NuciApiResponse? response = await apiClient
+                    .SendRequestAsync<TRequest, TResponse>(
+                        method,
+                        request,
+                        new NuciApiRequestAuthorisationInfo
+                        {
+                            BearerToken = settings.ApiKey,
+                            ClientId = ClientIdentifier
+                        },
+                        route)
+                    .ConfigureAwait(false);
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                return response as TResponse;
+            }
+            catch (JsonException exception)
+            {
+                throw new InvalidOperationException(invalidResponseMessage, exception);
+            }
+        }
+
+        private static CollectingNetwork ParseCollectingNetwork(string value)
+        {
+            if (Enum.TryParse(value, true, out CollectingNetwork network) &&
+                Enum.IsDefined(network))
+            {
+                return network;
+            }
+
+            return DeviceSettings.DefaultCollectingNetwork;
         }
     }
 }

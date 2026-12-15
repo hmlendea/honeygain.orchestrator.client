@@ -21,7 +21,7 @@ OrchestratorSettings settings = new()
 
 ## Retrieve an account
 
-Construct `OrchestratorClient` with the host's `HttpClient`, then call `GetAccountAsync` with a cancellation token. The returned `AccountCredentials` belong to the consuming host and must not be logged or persisted by default.
+Construct `OrchestratorClient` with the host's `HttpClient`, then call `GetAccountAsync` with a cancellation token. The returned `AccountCredentials` belong to the consuming host and must not be logged or persisted by default. Call `GetDeviceSettingsAsync` with the same settings and token to retrieve the device collecting settings as `DeviceSettings`. Call `SetDeviceSettingsAsync` with a `DeviceSettingsRequest` to assign collecting settings; values left unset keep the values currently assigned by the orchestrator.
 
 ## Persist settings
 

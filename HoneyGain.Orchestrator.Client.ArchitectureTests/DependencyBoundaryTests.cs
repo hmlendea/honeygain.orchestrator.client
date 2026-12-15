@@ -32,7 +32,7 @@ namespace HoneyGain.Orchestrator.Client.ArchitectureTests
 
             Types().That().Are(ProductionArchitecture.CoreTypes)
                 .Should().ResideInNamespaceMatching(
-                    @"^HoneyGain.Orchestrator.Client(\.Configuration|\.Logging|\.Processes|\.Registry|\.Runtime|\.Service|\.Storage)?$")
+                    @"^HoneyGain.Orchestrator.Client(\.Configuration|\.Logging|\.Processes|\.Registry|\.Runtime|\.Service|\.Service\.Mapping|\.Storage)?$")
                 .Because("every core type must live in one of the documented core namespaces")
                 .Check(ProductionArchitecture.CoreModel);
         }
