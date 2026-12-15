@@ -172,6 +172,94 @@ namespace HoneyGain.Orchestrator.Client.IntegrationTests.Service
                 Throws.TypeOf<InvalidOperationException>());
         }
 
+        [Test]
+        public async Task GivenDeviceSettings_WhenAssigningThem_ThenRouteMethodAndBodyAreSent()
+        {
+            handler.Body = "{ \"success\": true }";
+
+            DeviceSettingsRequest deviceSettings = new()
+            {
+                RetryIntervalMinutes = 25,
+                CollectingNetwork = CollectingNetwork.MobileData,
+                BatteryLevelLimit = 65,
+                IsCollectingOnMobileDataWhileRoamingAllowed = true,
+                WifiSsidBlacklist = ["blocked-ssid"]
+            };
+
+            await client.SetDeviceSettingsAsync(settings, deviceSettings, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(handler.Request!.Method, Is.EqualTo(HttpMethod.Put));
+                Assert.That(handler.Request.RequestUri!.PathAndQuery, Does.Contain("/Devices/honey-gain-box/settings"));
+                Assert.That(handler.Request.Headers.Authorization!.ToString(), Is.EqualTo("Bearer dummy-api-key"));
+                Assert.That(handler.Request.Headers.GetValues("X-Client-ID").Single(), Is.EqualTo("HoneyGainOrchestratorClient"));
+                Assert.That(handler.RequestBody, Does.Contain("\"retryIntervalMinutes\":25"));
+                Assert.That(handler.RequestBody, Does.Contain("\"collectingNetwork\":\"MobileData\""));
+                Assert.That(handler.RequestBody, Does.Contain("\"batteryLevelLimit\":65"));
+                Assert.That(handler.RequestBody, Does.Contain("\"allowCollectingOnMobileDataWhileRoaming\":true"));
+                Assert.That(handler.RequestBody, Does.Contain("\"wifiSsidBlacklist\":[\"blocked-ssid\"]"));
+            });
+        }
+
+        [Test]
+        public async Task GivenPartialDeviceSettings_WhenAssigningThem_ThenUnsetValuesAreSentAsNull()
+        {
+            handler.Body = "{ \"success\": true }";
+
+            DeviceSettingsRequest deviceSettings = new()
+            {
+                BatteryLevelLimit = 65
+            };
+
+            await client.SetDeviceSettingsAsync(settings, deviceSettings, CancellationToken.None);
+
+            Assert.That(handler.RequestBody, Does.Contain("\"retryIntervalMinutes\":null"));
+            Assert.That(handler.RequestBody, Does.Contain("\"collectingNetwork\":null"));
+            Assert.That(handler.RequestBody, Does.Contain("\"batteryLevelLimit\":65"));
+            Assert.That(handler.RequestBody, Does.Contain("\"allowCollectingOnMobileDataWhileRoaming\":null"));
+            Assert.That(handler.RequestBody, Does.Contain("\"wifiSsidBlacklist\":null"));
+        }
+
+        [Test]
+        public void GivenAnUnsuccessfulAssignment_WhenAssigningDeviceSettings_ThenAnInvalidOperationExceptionIsThrown()
+        {
+            handler.StatusCode = HttpStatusCode.BadRequest;
+            handler.Body = "{ \"success\": false }";
+
+            Assert.That(
+                async () => await client.SetDeviceSettingsAsync(
+                    settings,
+                    new DeviceSettingsRequest { BatteryLevelLimit = 65 },
+                    CancellationToken.None),
+                Throws.TypeOf<InvalidOperationException>());
+        }
+
+        [Test]
+        public void GivenAMalformedAssignmentResponse_WhenAssigningDeviceSettings_ThenAnInvalidOperationExceptionIsThrown()
+        {
+            handler.Body = "{ not json";
+
+            Assert.That(
+                async () => await client.SetDeviceSettingsAsync(
+                    settings,
+                    new DeviceSettingsRequest { BatteryLevelLimit = 65 },
+                    CancellationToken.None),
+                Throws.TypeOf<InvalidOperationException>());
+        }
+
+        [Test]
+        public void GivenInvalidDeviceSettings_WhenAssigningThem_ThenAnArgumentExceptionIsThrownBeforeAnyRequest()
+        {
+            Assert.That(
+                async () => await client.SetDeviceSettingsAsync(
+                    settings,
+                    new DeviceSettingsRequest { RetryIntervalMinutes = 0 },
+                    CancellationToken.None),
+                Throws.ArgumentException);
+            Assert.That(handler.Request, Is.Null);
+        }
+
         private static string CreateSuccessfulDeviceSettingsResponse(
             string collectingNetwork = "Wifi",
             int retryIntervalMinutes = 15,
@@ -190,18 +278,23 @@ namespace HoneyGain.Orchestrator.Client.IntegrationTests.Service
         private sealed class ScriptedHandler : HttpMessageHandler
         {
             internal string Body { get; set; } = string.Empty;
+            internal HttpStatusCode StatusCode { get; set; } = HttpStatusCode.OK;
+            internal string? RequestBody { get; private set; }
             internal HttpRequestMessage? Request { get; private set; }
 
-            protected override Task<HttpResponseMessage> SendAsync(
+            protected override async Task<HttpResponseMessage> SendAsync(
                 HttpRequestMessage request,
                 CancellationToken cancellationToken)
             {
                 Request = request;
+                RequestBody = request.Content is null
+                    ? null
+                    : await request.Content.ReadAsStringAsync(cancellationToken);
 
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                return new HttpResponseMessage(StatusCode)
                 {
                     Content = new StringContent(Body)
-                });
+                };
             }
         }
     }

@@ -17,6 +17,11 @@ namespace HoneyGain.Orchestrator.Client.Logging
         /// </summary>
         public static OrchestratorOperation DeviceSettingsRetrieval => new(nameof(DeviceSettingsRetrieval));
 
+        /// <summary>
+        /// Gets the operation of assigning the device settings.
+        /// </summary>
+        public static OrchestratorOperation DeviceSettingsAssignment => new(nameof(DeviceSettingsAssignment));
+
         private OrchestratorOperation(string name)
             : base(name) { }
     }

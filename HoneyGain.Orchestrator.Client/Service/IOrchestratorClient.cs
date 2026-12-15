@@ -29,5 +29,18 @@ namespace HoneyGain.Orchestrator.Client.Service
         Task<DeviceSettings> GetDeviceSettingsAsync(
             OrchestratorSettings settings,
             CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Assigns the collecting settings to the configured device, keeping every value that is
+        /// not set in <paramref name="deviceSettings"/>.
+        /// </summary>
+        /// <param name="settings">The endpoint and device settings.</param>
+        /// <param name="deviceSettings">The collecting settings to assign.</param>
+        /// <param name="cancellationToken">The token that cancels the request.</param>
+        /// <returns>The task that performs the assignment.</returns>
+        Task SetDeviceSettingsAsync(
+            OrchestratorSettings settings,
+            DeviceSettingsRequest deviceSettings,
+            CancellationToken cancellationToken);
     }
 }

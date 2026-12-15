@@ -2,7 +2,7 @@
 
 ## Contract
 
-`OrchestratorOperation` defines the `AccountRetrieval` and `DeviceSettingsRetrieval` operations. `OrchestratorLogInfoKey` defines `DeviceName` and the sensitive `EmailAddress`.
+`OrchestratorOperation` defines the `AccountRetrieval`, `DeviceSettingsRetrieval`, and `DeviceSettingsAssignment` operations. `OrchestratorLogInfoKey` defines `DeviceName` and the sensitive `EmailAddress`.
 
 ## Behaviour
 

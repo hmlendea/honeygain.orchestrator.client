@@ -18,7 +18,7 @@ The library is a small port-and-adapter package: the consuming host supplies `Ht
 1. The host builds `OrchestratorSettings` and validates it.
 2. `OrchestratorClient` sends `GET /Devices/{deviceName}` through `NuciAPI.Client`.
 3. The bearer API key and client identifier accompany the request.
-4. A successful `GetAccountResponse` with an e-mail address and password becomes `AccountCredentials`. `GetDeviceSettingsAsync` sends `GET /Devices/{deviceName}/settings`; a successful `GetDeviceSettingsResponse` becomes `DeviceSettings`, with an unrecognised collecting network falling back to `Any`.
+4. A successful `GetAccountResponse` with an e-mail address and password becomes `AccountCredentials`. `GetDeviceSettingsAsync` sends `GET /Devices/{deviceName}/settings`; a successful `GetDeviceSettingsResponse` becomes `DeviceSettings`, with an unrecognised collecting network falling back to `Any`. `SetDeviceSettingsAsync` sends `PUT /Devices/{deviceName}/settings` with a `DeviceSettingsRequest`, where an unset value keeps the currently assigned value; a non-success response raises `InvalidOperationException`.
 5. A non-success response, empty field, or malformed JSON raises `InvalidOperationException`.
 
 ## Construction
